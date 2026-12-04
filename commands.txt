@@ -1,0 +1,30 @@
+For Build. 
+cd ~/Desktop/TRADING/OS_PROJECT
+mkdir -p build && cd build
+PKG_CONFIG_PATH=/usr/local/lib64/pkgconfig cmake .. && make
+cd ..
+
+Reserve Hugepages. 
+bash scripts/setup_hugepages.sh
+
+cat /sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages    will give the number of the hugepages allocated.
+
+Run with pcap file. 
+# Only if the .pcap files are missing:
+python3 tools/make_itch_pcap.py itch_test.pcap 100000
+python3 tools/make_itch_pcap.py itch_big.pcap 1000000
+
+# Replay 100k packets (small test)
+sudo ./build/hft_engine -l 0-4 --no-pci --vdev=net_pcap0,rx_pcap=itch_test.pcap
+
+# Replay 1M packets (big test)
+sudo ./build/hft_engine -l 0-4 --no-pci --vdev=net_pcap0,rx_pcap=itch_big.pcap
+
+Run with NIC. 
+bash scripts/bind_nic.sh                   # card goes to vfio-pci; wired internet goes off
+sudo ./build/hft_engine -l 0-4             # wait for [RUNNING]; Ctrl+C to stop
+bash scripts/unbind_nic.sh                 # card goes back to r8169; wired internet comes back
+
+Cleanup. 
+bash scripts/unbind_nic.sh                 # only if the card is still bound
+bash scripts/cleanup_hugepages.sh
